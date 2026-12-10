@@ -1,0 +1,16 @@
+# Python 3.13.13 (macOS arm64). On macOS run `brew install libomp` before using XGBoost.
+numpy==2.5.5
+pandas==3.1.2
+scipy==1.18.1
+scikit-learn==1.10.0
+xgboost==3.4.1
+torch==2.15.0
+sentence-transformers==6.3.0
+transformers==5.27.0
+nltk==3.10.4
+joblib==1.6.0
+tabulate==0.10.0
+fastapi==0.167.0
+pydantic==2.14.4
+uvicorn==0.56.0
+httpx==0.29.0
