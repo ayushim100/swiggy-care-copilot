@@ -9,6 +9,7 @@ refund, route incoming tickets, and answer policy questions from the care handbo
 | Part | What it does | Main code | Report |
 |---|---|---|---|
 | A | Data audit, cleaning (`clean_orders`) and feature engineering (`build_features`) | `src/data.py`, `src/eda.py`, `src/features.py` | `docs/data_audit.md`, `docs/eda_findings.md` |
+| B | Customer segments (K-Means) and the refund-risk model (logistic regression, random forest, XGBoost; tuning, cost-based threshold, fairness, versioning) | `src/segments.py`, `src/train.py`, `src/predict.py` | `docs/modelling_report.md`, `models/model_registry.md` |
 
 All data is **synthetic**, produced by `src/generate_data.py` with a fixed seed. It is not Swiggy's data and contains no real
 customer information. No paid service or API key is used. Money is in INR everywhere.
@@ -42,20 +43,29 @@ python src/generate_data.py      # data/raw/orders.csv, tickets.csv, policies.md
 python -m src.data               # audit printout + data/processed/orders_clean.csv
 python -m src.eda                # EDA numbers used in docs/eda_findings.md
 python -m src.features           # data/processed/orders_features.csv
+python -m src.segments           # K scan, segments, orders_model.csv, customer_segments.csv, models/segmenter.pkl
+python -m src.train              # all Part B models + models/model_v1.pkl, model_v2.pkl, train_output.md (about 2 minutes)
 ```
 
-The generator seed is fixed (`SEED = 2604`), so every file and number can be regenerated exactly.
+Seeds are fixed (`SEED = 2604` in the generator, `random_state=42` everywhere else), so every file and number can be regenerated.
+
+`src/__init__.py` sets `OMP_NUM_THREADS=1`: on macOS, PyTorch and XGBoost each load their own OpenMP library and crash when
+loaded together otherwise. It does not change any result.
 
 ## Repository layout
 
 ```text
 README.md, requirements.txt                  project entry points
 data/raw/                                    generator output, never edited: orders.csv, tickets.csv, policies.md
-data/processed/                              derived files: orders_clean.csv, orders_features.csv
+data/processed/                              derived files: orders_clean.csv, orders_features.csv, orders_model.csv,
+                                             customer_segments.csv
 notebooks/                                   optional exploration (not needed; all results come from src/)
 src/generate_data.py                         the data generator, unchanged
 src/data.py, src/eda.py, src/features.py     Part A: read / audit / clean, EDA, feature engineering
-docs/                                        written reports: data_audit.md, eda_findings.md
+src/segments.py, src/train.py, src/predict.py   Part B: segments, model training, load_model / predict_one / predict_batch
+models/                                      segmenter.pkl, model_v1.pkl, model_v2.pkl, feature_meta.json, metrics.json,
+                                             model_registry.md, train_output.md (raw output of src.train)
+docs/                                        written reports: data_audit.md, eda_findings.md, modelling_report.md
 ```
 
 ## Versions used
@@ -65,7 +75,12 @@ docs/                                        written reports: data_audit.md, eda
 | Python | 3.13.13 (macOS 26, Apple M3 Pro, CPU only) |
 | NumPy | 2.5.5 |
 | pandas | 3.1.2 (the brief's reference run used 3.1.1) |
+| scikit-learn | 1.10.0 |
+| XGBoost | 3.4.1 |
 
 The generated data matches the brief's reference table exactly: orders.csv 4,080 × 21 with 80 exact duplicates (4,000 unique
 orders, 1,048 customers), 169 / 195 missing `restaurant_rating` / `customer_age` cells (165 / 189 after de-duplication), 427
 refunds (10.675 %); tickets.csv 900 rows (150 per category); policies.md P01 to P12.
+
+scikit-learn 1.10 replaced `LogisticRegression(penalty=..., C=...)` with `l1_ratio=...` and `alpha=1/C`; the code uses the new
+names (see `docs/modelling_report.md`, section 7).
