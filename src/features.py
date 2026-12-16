@@ -51,7 +51,10 @@ def build_features(df):
     out["delay_min"] = src["actual_delivery_min"] - src["promised_eta_min"]
     out["delay_ratio"] = out["delay_min"] / src["promised_eta_min"]
     out["value_per_item"] = src["order_value_inr"] / src["items_count"]
-    out["distance_band"] = pd.cut(src["delivery_distance_km"], bins=DISTANCE_EDGES,
+    # the data never exceeds 14 km (the generator clips it), but a new single order might: clip only for
+    # banding so such an order falls in the last band instead of getting no band at all
+    banded_km = src["delivery_distance_km"].clip(lower=DISTANCE_EDGES[0], upper=DISTANCE_EDGES[-1])
+    out["distance_band"] = pd.cut(banded_km, bins=DISTANCE_EDGES,
                                   labels=DISTANCE_LABELS, include_lowest=True).astype(str)
     out["membership_level_code"] = src["membership_level"].map(MEMBERSHIP_ORDER).astype(int)
     for col, cats in ONE_HOT_CATEGORIES.items():
