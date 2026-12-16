@@ -192,7 +192,9 @@ def main():
     out("## 1. Cleaning check over all", len(texts), "tickets (True = still present):", bad)
     examples = [i for i, t in enumerate(texts) if re.search(r"http|@|#|[A-Z]{5}|!!!", t)][:5]
     ex = pd.DataFrame({"ticket_id": tk["ticket_id"].iloc[examples].values,
-                       "original": [texts[i] for i in examples],
+                       # tickets with a web address are shown as code so the report holds no clickable link
+                       "original": [f"`{texts[i]}`" if URL_RE.search(texts[i].lower()) else texts[i]
+                                    for i in examples],
                        "clean_text": [" ".join(cleaned[i]) for i in examples],
                        "preprocess": [" ".join(preprocess(texts[i])) for i in examples]})
     out(ex.to_markdown(index=False))

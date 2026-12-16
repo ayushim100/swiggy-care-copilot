@@ -90,7 +90,7 @@ Output: `data/processed/orders_features.csv`, shape (4000, 37).
 - **Date-time features:** `order_month`, `order_dayofweek` (Monday = 0), `is_weekend` (Saturday or Sunday).
 - **Derived features:** `delay_min = actual_delivery_min − promised_eta_min`, `delay_ratio = delay_min / promised_eta_min`,
   `value_per_item = order_value_inr / items_count`.
-- **`distance_band` bin edges:** `[0, 2, 4, 6, 9, 14]` km with labels `0-2 km`, `2-4 km`, `4-6 km`, `6-9 km`, `9-14 km`
+- **`distance_band` bin edges:** `[0, 2, 4, 6, 9, 14]` km with labels `0-2 km`, `2-4 km`, `4-6 km`, `6-9 km`, `9-14 km` (distances above 14 km, which the data never has but a new single order could, are clipped to 14 for banding and fall in `9-14 km`)
   (`include_lowest=True`, right-closed bins). The data range is 0.4 to 14.0 km, so every row lands in a band; counts are
   758, 1,471, 1,021, 591 and 159, with 0 missing.
 - **`membership_level_code`:** explicit mapping `Basic → 0`, `Silver → 1`, `Gold → 2` (checked by cross-tab: 677 Basic = 0,
