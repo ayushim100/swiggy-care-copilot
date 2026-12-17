@@ -11,9 +11,11 @@ refund, route incoming tickets, and answer policy questions from the care handbo
 | A | Data audit, cleaning (`clean_orders`) and feature engineering (`build_features`) | `src/data.py`, `src/eda.py`, `src/features.py` | `docs/data_audit.md`, `docs/eda_findings.md` |
 | B | Customer segments (K-Means) and the refund-risk model (logistic regression, random forest, XGBoost; tuning, cost-based threshold, fairness, versioning) | `src/segments.py`, `src/train.py`, `src/predict.py` | `docs/modelling_report.md`, `models/model_registry.md` |
 | C | Ticket cleaning, TF-IDF and two ticket classifiers (TF-IDF + logistic regression; MiniLM embeddings + PyTorch MLP) | `src/text.py` | `docs/text_report.md` |
+| D | Policy retrieval (RAG) over the care handbook with a deterministic mock LLM that cites the policy ID | `src/rag.py`, `src/llm.py`, `prompts/system_prompt.md` | `docs/rag_report.md` |
 
 All data is **synthetic**, produced by `src/generate_data.py` with a fixed seed. It is not Swiggy's data and contains no real
-customer information. No paid service or API key is used. Money is in INR everywhere.
+customer information. No paid service, API key or LLM API is used; the "LLM" is a deterministic Python function (`mock_llm`).
+Money is in INR everywhere.
 
 ## Setup
 
@@ -54,6 +56,8 @@ python -m src.features           # data/processed/orders_features.csv
 python -m src.segments           # K scan, segments, orders_model.csv, customer_segments.csv, models/segmenter.pkl
 python -m src.train              # all Part B models + models/model_v1.pkl, model_v2.pkl, train_output.md (about 2 minutes)
 python -m src.text               # Part C classifiers + models/ticket_tfidf_v1.pkl, ticket_mlp_v1.pt, text_output.md
+python -m src.rag                # Part D chunk stores in data/processed/ + retrieval evaluation (models/rag_output.md)
+python -m src.llm                # Part D MIN_SCORE evidence and hallucination check (models/llm_output.md)
 ```
 
 Seeds are fixed (`SEED = 2604` in the generator, `random_state=42` everywhere else), so every file and number can be regenerated.
@@ -67,16 +71,19 @@ loaded together otherwise. It does not change any result.
 README.md, requirements.txt                  project entry points
 data/raw/                                    generator output, never edited: orders.csv, tickets.csv, policies.md
 data/processed/                              derived files: orders_clean.csv, orders_features.csv, orders_model.csv,
-                                             customer_segments.csv
+                                             customer_segments.csv, policy_store.json, policy_store_fixed.json
 notebooks/                                   optional exploration (not needed; all results come from src/)
 src/generate_data.py                         the data generator, unchanged
 src/data.py, src/eda.py, src/features.py     Part A: read / audit / clean, EDA, feature engineering
 src/segments.py, src/train.py, src/predict.py   Part B: segments, model training, load_model / predict_one / predict_batch
 src/text.py                                  Part C: ticket cleaning, TF-IDF, classify_ticket
+src/rag.py, src/llm.py                       Part D: chunking, vector store, retrieve; build_prompt, mock_llm
+prompts/system_prompt.md                     static part of the RAG prompt (Constraint, Format, Example)
 models/                                      segmenter.pkl, model_v1.pkl, model_v2.pkl, ticket_tfidf_v1.pkl, ticket_mlp_v1.pt,
                                              feature_meta.json, metrics.json, model_registry.md, and the raw output of
-                                             src.train and src.text (train_output.md, text_output.md)
-docs/                                        written reports: data_audit.md, eda_findings.md, modelling_report.md, text_report.md
+                                             src.train, src.text, src.rag and src.llm (*_output.md)
+docs/                                        written reports: data_audit.md, eda_findings.md, modelling_report.md, text_report.md,
+                                             rag_report.md
 ```
 
 ## Versions used
