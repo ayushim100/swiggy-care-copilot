@@ -12,6 +12,7 @@ refund, route incoming tickets, and answer policy questions from the care handbo
 | B | Customer segments (K-Means) and the refund-risk model (logistic regression, random forest, XGBoost; tuning, cost-based threshold, fairness, versioning) | `src/segments.py`, `src/train.py`, `src/predict.py` | `docs/modelling_report.md`, `models/model_registry.md` |
 | C | Ticket cleaning, TF-IDF and two ticket classifiers (TF-IDF + logistic regression; MiniLM embeddings + PyTorch MLP) | `src/text.py` | `docs/text_report.md` |
 | D | Policy retrieval (RAG) over the care handbook with a deterministic mock LLM that cites the policy ID | `src/rag.py`, `src/llm.py`, `prompts/system_prompt.md` | `docs/rag_report.md` |
+| E | A tool-using care agent with memory (buffer, key facts, vector recall) | `src/tools.py`, `src/memory.py`, `src/agent.py`, `src/agent_eval.py` | `docs/agent_report.md` |
 
 All data is **synthetic**, produced by `src/generate_data.py` with a fixed seed. It is not Swiggy's data and contains no real
 customer information. No paid service, API key or LLM API is used; the "LLM" is a deterministic Python function (`mock_llm`).
@@ -58,6 +59,7 @@ python -m src.train              # all Part B models + models/model_v1.pkl, mode
 python -m src.text               # Part C classifiers + models/ticket_tfidf_v1.pkl, ticket_mlp_v1.pt, text_output.md
 python -m src.rag                # Part D chunk stores in data/processed/ + retrieval evaluation (models/rag_output.md)
 python -m src.llm                # Part D MIN_SCORE evidence and hallucination check (models/llm_output.md)
+python -m src.agent_eval         # Part E 12-turn session, scenarios, invalid inputs (models/agent_output.md)
 ```
 
 Seeds are fixed (`SEED = 2604` in the generator, `random_state=42` everywhere else), so every file and number can be regenerated.
@@ -78,12 +80,13 @@ src/data.py, src/eda.py, src/features.py     Part A: read / audit / clean, EDA, 
 src/segments.py, src/train.py, src/predict.py   Part B: segments, model training, load_model / predict_one / predict_batch
 src/text.py                                  Part C: ticket cleaning, TF-IDF, classify_ticket
 src/rag.py, src/llm.py                       Part D: chunking, vector store, retrieve; build_prompt, mock_llm
+src/tools.py, src/memory.py, src/agent.py, src/agent_eval.py   Part E: agent tools, memory, agent loop, evaluation
 prompts/system_prompt.md                     static part of the RAG prompt (Constraint, Format, Example)
 models/                                      segmenter.pkl, model_v1.pkl, model_v2.pkl, ticket_tfidf_v1.pkl, ticket_mlp_v1.pt,
                                              feature_meta.json, metrics.json, model_registry.md, and the raw output of
-                                             src.train, src.text, src.rag and src.llm (*_output.md)
+                                             src.train, src.text, src.rag, src.llm and src.agent_eval (*_output.md)
 docs/                                        written reports: data_audit.md, eda_findings.md, modelling_report.md, text_report.md,
-                                             rag_report.md
+                                             rag_report.md, agent_report.md
 ```
 
 ## Versions used
@@ -100,7 +103,8 @@ docs/                                        written reports: data_audit.md, eda
 
 The generated data matches the brief's reference table exactly: orders.csv 4,080 × 21 with 80 exact duplicates (4,000 unique
 orders, 1,048 customers), 169 / 195 missing `restaurant_rating` / `customer_age` cells (165 / 189 after de-duplication), 427
-refunds (10.675 %); tickets.csv 900 rows (150 per category); policies.md P01 to P12.
+refunds (10.675 %); tickets.csv 900 rows (150 per category); policies.md P01 to P12. The agent scenario orders also match
+(ORD000266: promised 30, actual 134 minutes, and so on).
 
 scikit-learn 1.10 replaced `LogisticRegression(penalty=..., C=...)` with `l1_ratio=...` and `alpha=1/C`; the code uses the new
 names (see `docs/modelling_report.md`, section 7).
