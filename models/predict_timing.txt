@@ -1,0 +1,5 @@
+predict_one average over 100 calls: 3.927 ms per order
+predict_batch over 4000 orders: 16.1 ms total, 0.0040 ms per order
+max |predict_one - predict_batch| over 20 orders: 0.000e+00
+max |predict_one - re-read CSV| over 20 orders: 1.435e-08
+risky orders at threshold 0.2 : 1735
